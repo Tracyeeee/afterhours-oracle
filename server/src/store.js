@@ -16,6 +16,9 @@ export class Store {
         result_json TEXT NOT NULL);
       CREATE UNIQUE INDEX IF NOT EXISTS fixed_draw_per_period ON draws(user_id,kind,period) WHERE kind != 'moment';
       CREATE INDEX IF NOT EXISTS draws_history ON draws(user_id,drawn_at DESC,id DESC);
+      CREATE TABLE IF NOT EXISTS draw_requests(
+        user_id TEXT NOT NULL, request_key TEXT NOT NULL, kind TEXT NOT NULL, mood TEXT NOT NULL,
+        draw_id TEXT NOT NULL, PRIMARY KEY(user_id,request_key));
     `);
   }
   transaction(fn) {
@@ -34,14 +37,27 @@ export class Store {
     this.db.prepare('INSERT INTO sessions VALUES(?,?,?,?)').run(row.token_hash, row.user_id, row.csrf, row.expires_at);
     return { token, row };
   }
-  newDraw(user, kind, period, choose) {
+  newDraw(user, kind, period, choose, request) {
     return this.transaction(() => {
+      if (request) {
+        const prior = this.db.prepare('SELECT * FROM draw_requests WHERE user_id=? AND request_key=?').get(user, request.key);
+        if (prior) {
+          if (prior.kind !== kind || prior.mood !== request.mood) throw Object.assign(new Error('该请求编号已经用于另一种抽牌，请重试原请求'), { status: 409 });
+          const original = this.draw(user, prior.draw_id);
+          if (!original) throw Object.assign(new Error('原抽牌已超出记录保留范围，本次没有重新抽牌'), { status: 410 });
+          return original;
+        }
+      }
       const previous = kind === 'moment' ? null : this.db.prepare('SELECT * FROM draws WHERE user_id=? AND kind=? AND period=?').get(user, kind, period);
-      if (previous) return this.serializeDraw(previous);
+      if (previous) {
+        if (request) this.db.prepare('INSERT INTO draw_requests VALUES(?,?,?,?,?)').run(user, request.key, kind, request.mood, previous.id);
+        return this.serializeDraw(previous);
+      }
       const result = choose();
       const id = randomUUID(), drawnAt = new Date().toISOString();
       this.db.prepare('INSERT INTO draws(id,user_id,kind,period,drawn_at,result_json) VALUES(?,?,?,?,?,?)')
         .run(id, user, kind, period, drawnAt, JSON.stringify(result));
+      if (request) this.db.prepare('INSERT INTO draw_requests VALUES(?,?,?,?,?)').run(user, request.key, kind, request.mood, id);
       // Match the existing product: retain 7 daily, 30 moment and 4 weekly draws.
       const limit = { daily: 7, moment: 30, weekly: 4 }[kind];
       this.db.prepare(`DELETE FROM draws WHERE user_id=? AND kind=? AND id NOT IN

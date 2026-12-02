@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10122b">
+  <meta name="description" content="每天一张今日运势，随时一次此刻抽牌。选选心情，翻开属于你的牌。">
+  <title>运势牌</title>
+  <link rel="stylesheet" href="style.css?v=20261203-sync">
+  <script type="module" src="app.js?v=20261203-sync"></script>
+</head>
+<body>
+  <div class="scenery" aria-hidden="true"></div>
+  <div class="site">
+    <header class="masthead">
+      <button class="brand" id="home-button" type="button">
+        <span class="brand-icon" aria-hidden="true">☾</span>
+        运势牌
+      </button>
+      <div class="header-actions">
+        <time id="today"></time>
+        <button class="quiet-button" id="history-button" type="button">
+          <span aria-hidden="true">◷</span> 抽牌记录
+        </button>
+      </div>
+    </header>
+
+    <div class="connection-note" id="connection-note" role="status" hidden>
+      <span id="connection-message"></span>
+      <button class="quiet-button" id="connection-retry" type="button" hidden>重试</button>
+      <button class="quiet-button" id="connection-reset" type="button" hidden>开始新会话</button>
+    </div>
+    <main>
+      <section class="hero" data-phase="ready" aria-labelledby="main-title">
+        <div class="hero-heading" id="hero-heading">
+          <h1 id="main-title" tabindex="-1">今天，<br><span>抽张运势牌。</span></h1>
+        </div>
+        <div class="mode-panel">
+          <div class="mode-options" id="mode-picker" role="group" aria-label="抽牌玩法">
+            <button class="mode-button" type="button" data-mode="daily" aria-pressed="true">
+              今日运势
+            </button>
+            <button class="mode-button" type="button" data-mode="moment" aria-pressed="false">
+              此刻抽牌
+            </button>
+          </div>
+          <p id="intro" class="intro">每天固定一张，今天随时都能回看。</p>
+        </div>
+        <div class="stage" id="card-stage">
+          <div class="orbit" aria-hidden="true"></div>
+          <div class="orbit orbit-inner" aria-hidden="true"></div>
+          <span class="spark spark-top" aria-hidden="true">✧</span><span class="spark spark-left" aria-hidden="true">✦</span>
+          <span class="spark spark-right" aria-hidden="true">✦</span><span class="spark spark-bottom" aria-hidden="true">✧</span>
+          <div class="deck" id="deck">
+            <div class="under-card under-left" aria-hidden="true"></div>
+            <div class="under-card under-right" aria-hidden="true"></div>
+            <button class="card" id="display-card" type="button" disabled aria-label="等待抽牌">
+              <span class="card-side card-back" aria-hidden="true">
+                <span class="card-trim"></span>
+                <span class="card-star top-star">✦</span>
+                <span class="card-medallion"><span>☾</span></span>
+                <span class="card-star bottom-star">✦</span>
+              </span>
+              <span class="card-side card-front" aria-hidden="true">
+                <span class="card-trim"></span>
+                <span class="card-star top-star">✦</span>
+                <span class="card-medallion"><span id="card-symbol">☾</span></span>
+                <span class="card-star bottom-star" id="card-caption">✦</span>
+              </span>
+            </button>
+          </div>
+          <p class="stage-hint" id="stage-hint" role="status"></p>
+        </div>
+        <div class="hero-copy">
+          <div id="draw-view">
+            <button class="text-button back-link" id="weekly-back" type="button" hidden>← 返回首页</button>
+            <fieldset id="mood-picker" class="moods">
+              <legend>这会儿，心情怎么样？<span>（选填）</span></legend>
+              <div class="mood-options">
+                <button class="mood-button" type="button" data-mood="happy" data-hint="想起来就想笑" aria-pressed="false" aria-describedby="mood-hint">开心</button>
+                <button class="mood-button" type="button" data-mood="calm" data-hint="心里挺安稳的" aria-pressed="false" aria-describedby="mood-hint">平静</button>
+                <button class="mood-button" type="button" data-mood="anxious" data-hint="总在想「万一……怎么办？」" aria-pressed="false" aria-describedby="mood-hint">焦虑</button>
+                <button class="mood-button" type="button" data-mood="angry" data-hint="想起来还是来气" aria-pressed="false" aria-describedby="mood-hint">生气</button>
+                <button class="mood-button" type="button" data-mood="low" data-hint="很失望很难过" aria-pressed="false" aria-describedby="mood-hint">低落</button>
+                <button class="mood-button" type="button" data-mood="envious" data-hint="很羡慕，我也想拥有" aria-pressed="false" aria-describedby="mood-hint">羡慕</button>
+                <button class="mood-button" type="button" data-mood="regretful" data-hint="很后悔，早知道就……" aria-pressed="false" aria-describedby="mood-hint">后悔</button>
+              </div>
+              <p class="mood-hint" id="mood-hint" role="status" aria-live="polite">不选也可以，直接抽一张。</p>
+            </fieldset>
+            <button class="primary draw-primary" id="draw-button" type="button"><span aria-hidden="true">✦</span> <span id="draw-label">抽张今日牌</span></button>
+          </div>
+          <div id="ritual-view" hidden>
+            <p class="result-kind" id="ritual-kind"></p>
+            <h2 id="ritual-title" tabindex="-1">正在洗牌</h2>
+            <p class="intro" id="ritual-intro">把这一刻留给自己。</p>
+            <button class="primary" id="reveal-button" type="button" hidden>点牌翻开</button>
+            <button class="text-button back-link ritual-back" id="ritual-back" type="button">← 返回选牌</button>
+          </div>
+          <div id="result-view" hidden>
+            <button class="text-button back-link" id="result-back" type="button">← 返回首页</button>
+            <p class="result-kind" id="result-kind"></p>
+            <h2 id="result-title" tabindex="-1"></h2>
+            <p class="intro" id="result-reading"></p>
+            <div class="action-note">
+              <strong id="action-label"></strong>
+              <p id="result-action"></p>
+            </div>
+            <button class="primary" id="save-button" type="button"><span aria-hidden="true">↓</span> 保存牌面</button>
+            <button class="quiet-button draw-again" id="draw-again-button" type="button" hidden>再抽一张</button>
+            <p id="save-status" class="status" role="status" hidden></p>
+          </div>
+        </div>
+
+      </section>
+
+      <section class="weekly-panel" id="weekly-panel" aria-labelledby="weekly-title">
+        <div class="weekly-icon" aria-hidden="true">✧</div>
+        <div class="weekly-copy">
+          <h2 id="weekly-title">本周贵人</h2>
+          <p>看看这周可以留意哪一类人。</p>
+        </div>
+        <button class="quiet-button weekly-button" id="weekly-button" type="button">
+          <span id="weekly-label">抽张贵人牌</span>
+        </button>
+      </section>
+    </main>
+
+    <footer><span aria-hidden="true">✧</span> 娱乐抽牌 <span aria-hidden="true">·</span> 记录绑定当前浏览器会话</footer>
+  </div>
+
+  <dialog id="history-dialog" aria-labelledby="history-title">
+    <div class="dialog-head">
+      <h2 id="history-title">抽牌记录</h2>
+      <form method="dialog"><button class="quiet-button icon-button" aria-label="关闭抽牌记录">×</button></form>
+    </div>
+    <p class="share-help" id="history-status" role="status"></p>
+    <button class="quiet-button" id="history-retry" type="button" hidden>重新同步</button>
+    <p id="history-empty">抽过的牌会出现在这里。</p>
+    <div id="history-list"></div>
+    <section id="legacy-history" class="legacy-history" hidden>
+      <h3>旧版记录 · 仅本机</h3>
+      <p class="share-help">原有记录独立保留，不自动上传，也不会被新记录覆盖。换网址或浏览器后，需回到原处查看。</p>
+      <div id="legacy-list"></div>
+    </section>
+  </dialog>
+
+  <dialog id="share-dialog" aria-labelledby="share-title">
+    <div class="dialog-head">
+      <h2 id="share-title">保存牌面</h2>
+      <form method="dialog"><button class="quiet-button icon-button" aria-label="关闭保存牌面">×</button></form>
+    </div>
+    <p class="share-help">可以下载图片，也可以长按牌面保存或截图。</p>
+    <img id="share-image" width="840" height="1100" alt="">
+    <a id="download-link" class="primary" download>↓ 下载图片</a>
+  </dialog>
+  <dialog id="card-dialog" aria-labelledby="detail-title">
+    <div class="dialog-head">
+      <p id="detail-kind" class="result-kind"></p>
+      <form method="dialog"><button class="quiet-button icon-button" aria-label="关闭牌面详情">×</button></form>
+    </div>
+    <div class="card face large-card" id="detail-card" aria-hidden="true">
+      <span class="card-trim"></span>
+      <span class="card-star top-star">✦</span>
+      <span class="card-medallion"><span id="detail-symbol"></span></span>
+      <span class="card-star bottom-star" id="detail-caption"></span>
+    </div>
+    <h2 id="detail-title"></h2>
+    <p class="detail-verse" id="detail-verse"></p>
+    <p class="intro" id="detail-reading"></p>
+    <div class="action-note">
+      <strong id="detail-action-label"></strong>
+      <p id="detail-action"></p>
+    </div>
+  </dialog>
+</body>
+</html>

@@ -56,7 +56,7 @@ export function createApp(config, store = new Store(config.databasePath)) {
       session = created.row;
       res.cookie(cookieName, created.token, { httpOnly: true, secure: config.secureCookie, sameSite: 'lax', path: '/', maxAge: 30 * 86400_000 });
     }
-    res.json({ csrfToken: session.csrf, expiresAt: new Date(session.expires_at).toISOString() });
+    res.json({ scope: session.user_id, csrfToken: session.csrf, expiresAt: new Date(session.expires_at).toISOString() });
   });
   app.use('/api', (req, res, next) => {
     const session = store.session(cookieToken(req));
@@ -71,7 +71,9 @@ export function createApp(config, store = new Store(config.databasePath)) {
   });
   app.post('/api/draws', (req, res) => {
     const { kind, mood } = validateDrawInput(req.body);
-    const record = store.newDraw(req.session.user_id, kind, periodFor(kind), () => chooseCard(kind, mood));
+    const key = req.get('Idempotency-Key');
+    if (!key || !/^[A-Za-z0-9_-]{16,80}$/.test(key)) throw error(400, '缺少有效的抽牌请求编号');
+    const record = store.newDraw(req.session.user_id, kind, periodFor(kind), () => chooseCard(kind, mood), { key, mood });
     res.json(record);
   });
   app.get('/api/draws', (req, res) => {
