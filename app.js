@@ -21,6 +21,26 @@ let view = "daily";
 let mood = "default";
 let currentResult = null;
 let revision = 0;
+let animationTimers = [];
+let momentSequence = 0;
+
+function stopAnimation() {
+  for (const timer of animationTimers) window.clearTimeout(timer);
+  animationTimers = [];
+}
+
+function setPhase(phase) {
+  const hero = document.querySelector(".hero");
+  hero.dataset.phase = phase;
+  hero.setAttribute("aria-busy", String(phase === "shuffling" || phase === "opening"));
+  byId("hero-heading").hidden = phase !== "ready";
+  byId("intro").hidden = phase !== "ready";
+  byId("draw-view").hidden = phase !== "ready";
+  byId("ritual-view").hidden = phase === "ready" || phase === "result";
+  byId("result-view").hidden = phase !== "result";
+  hero.setAttribute("aria-labelledby",
+    phase === "ready" ? "main-title" : phase === "result" ? "result-title" : "ritual-title");
+}
 
 function periodDate(kind, now = new Date()) {
   const date = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -72,7 +92,9 @@ function getOrDraw(kind, selectedMood) {
   const card = deck[Math.floor(Math.random() * deck.length)];
   const [reading, action] = kind === "weekly" ? [card.reading, card.action] : card.messages[selectedMood];
   const { title, symbol, color, verse } = card;
-  const id = kind === "moment" ? crypto.randomUUID() : period;
+  const id = kind === "moment"
+    ? globalThis.crypto?.randomUUID?.() || now.getTime() + "-" + (++momentSequence) + "-" + Math.random().toString(36).slice(2)
+    : period;
   const result = { id, kind, period, drawnAt: now.toISOString(), title, symbol, color, verse, reading, action, revealed: false };
   saveRecord(result);
   return result;
@@ -81,11 +103,12 @@ function getOrDraw(kind, selectedMood) {
 function clearMood() {
   mood = "default";
   for (const button of moodButtons) button.setAttribute("aria-pressed", "false");
+  byId("mood-hint").textContent = "不选也可以，直接抽一张。";
 }
 
 function paintCard(record) {
-  deckElement.classList.remove("shuffling", "dealt");
-  displayCard.classList.remove("flipping", "revealing");
+  deckElement.classList.remove("shuffling", "shaking", "dealing");
+  deckElement.classList.toggle("dealt", Boolean(record));
   displayCard.disabled = !record;
   displayCard.setAttribute("aria-label", record ? "放大查看" + record.title : "等待抽牌");
   byId("stage-hint").textContent = record ? "点牌放大查看" : "";
@@ -120,6 +143,7 @@ function focusTitle(id) {
 }
 
 function showDraw(kind, focus = true) {
+  stopAnimation();
   revision += 1;
   view = kind;
   currentResult = null;
@@ -133,23 +157,22 @@ function showDraw(kind, focus = true) {
   byId("intro").textContent = weekly
     ? "翻开一张牌，看看这周可以留意哪一类人。"
     : moment
-      ? "带着现在的心情来，每次都可以重新抽。"
-      : "每天一张，今天随时回来，都能看到这张牌。";
+      ? "随时都能抽，带着此刻的心情来。"
+      : "每天固定一张，今天随时都能回看。";
   byId("mode-picker").hidden = weekly;
   for (const button of modeButtons) button.setAttribute("aria-pressed", String(button.dataset.mode === kind));
   byId("weekly-back").hidden = !weekly;
   byId("weekly-panel").hidden = weekly;
-  byId("draw-view").hidden = false;
-  byId("result-view").hidden = true;
+  setPhase("ready");
   byId("draw-button").disabled = false;
   for (const button of moodButtons) button.disabled = false;
-  document.querySelector(".hero").setAttribute("aria-labelledby", "main-title");
   updateLabels();
   paintCard();
   if (focus) focusTitle("main-title");
 }
 
-function showResult(record, animate = false) {
+function showResult(record) {
+  stopAnimation();
   if (record.revealed === false) {
     record = { ...record, revealed: true };
     saveRecord(record);
@@ -157,14 +180,12 @@ function showResult(record, animate = false) {
   revision += 1;
   view = "result";
   currentResult = record;
-  byId("draw-view").hidden = true;
-  byId("result-view").hidden = false;
+  setPhase("result");
   byId("mode-picker").hidden = record.kind === "weekly";
   for (const button of modeButtons) button.setAttribute("aria-pressed", String(button.dataset.mode === record.kind));
   byId("draw-again-button").hidden = record.kind !== "moment";
   byId("result-back").textContent = record.kind === "moment" ? "← 返回此刻抽牌" : "← 返回首页";
   byId("weekly-panel").hidden = record.kind === "weekly";
-  document.querySelector(".hero").setAttribute("aria-labelledby", "result-title");
   byId("result-kind").textContent = settings[record.kind].label;
   byId("result-title").textContent = record.title;
   byId("result-reading").textContent = record.reading;
@@ -173,23 +194,28 @@ function showResult(record, animate = false) {
   byId("save-status").hidden = true;
   updateLabels();
   paintCard(record);
-  if (animate) displayCard.classList.add("revealing");
-  focusTitle("result-title");
+  byId("result-title").focus({ preventScroll: true });
 }
 
-function showSealed(record, animate = false) {
-  showDraw(record.kind, false);
+function showSealed(record) {
+  stopAnimation();
+  revision += 1;
   view = "sealed";
   currentResult = record;
-  byId("mood-picker").hidden = true;
-  byId("intro").textContent = "牌已经为你抽好。点一下，看看它想对你说什么。";
-  byId("draw-button").disabled = false;
-  byId("draw-label").textContent = "点开这张牌";
+  setPhase("sealed");
+  byId("mode-picker").hidden = record.kind === "weekly";
+  for (const button of modeButtons) button.setAttribute("aria-pressed", String(button.dataset.mode === record.kind));
+  byId("weekly-panel").hidden = record.kind === "weekly";
+  byId("ritual-kind").textContent = settings[record.kind].label;
+  byId("ritual-title").textContent = "你的牌，准备好了";
+  byId("ritual-intro").textContent = "点开它，看看这一刻的解读。";
+  byId("reveal-button").hidden = false;
+  byId("reveal-button").disabled = false;
+  paintCard();
+  deckElement.classList.add("dealt");
   byId("stage-hint").textContent = "点一下，翻开你的牌";
   displayCard.disabled = false;
   displayCard.setAttribute("aria-label", "点开这张牌");
-  if (animate) deckElement.classList.add("dealt");
-  byId("card-stage").scrollIntoView({ block: "center", behavior: "instant" });
   displayCard.focus({ preventScroll: true });
 }
 
@@ -197,17 +223,20 @@ function revealCard() {
   if (view !== "sealed" || displayCard.disabled) return;
   const record = currentResult;
   const revealRevision = revision;
+  view = "opening";
+  setPhase("opening");
+  paintCard(record);
   displayCard.disabled = true;
-  byId("draw-button").disabled = true;
+  byId("reveal-button").disabled = true;
+  byId("ritual-title").textContent = "正在翻开";
   byId("stage-hint").textContent = "正在翻开";
   if (reducedMotion.matches) {
     showResult(record);
     return;
   }
-  displayCard.classList.add("flipping");
-  window.setTimeout(() => {
-    if (revision === revealRevision) showResult(record, true);
-  }, 280);
+  animationTimers.push(window.setTimeout(() => {
+    if (revision === revealRevision) showResult(record);
+  }, 700));
 }
 
 function openCard() {
@@ -231,10 +260,7 @@ function openCard() {
 
 async function draw() {
   if (byId("draw-button").disabled) return;
-  if (view === "sealed") {
-    revealCard();
-    return;
-  }
+  if (!["daily", "moment", "weekly"].includes(view)) return;
   const existing = findCurrent(view);
   if (existing) {
     if (existing.revealed === false) showSealed(existing);
@@ -259,14 +285,32 @@ async function draw() {
     showSealed(result);
     return;
   }
-  byId("draw-label").textContent = "正在洗牌";
-  byId("stage-hint").textContent = "洗一洗，摇一摇……";
-  byId("mood-picker").hidden = true;
+  currentResult = result;
+  setPhase("shuffling");
+  byId("ritual-kind").textContent = settings[kind].label;
+  byId("ritual-title").textContent = "正在洗牌";
+  byId("ritual-intro").textContent = "把这一刻留给自己。";
+  byId("reveal-button").hidden = true;
+  byId("stage-hint").textContent = "正在洗牌";
   deckElement.classList.add("shuffling");
-  byId("card-stage").scrollIntoView({ block: "center", behavior: "instant" });
-  window.setTimeout(() => {
-    if (revision === drawRevision) showSealed(result, true);
-  }, 2800);
+  document.querySelector(".hero").scrollIntoView({ block: "start", behavior: "instant" });
+  animationTimers.push(window.setTimeout(() => {
+    if (revision !== drawRevision) return;
+    deckElement.classList.remove("shuffling");
+    deckElement.classList.add("shaking");
+    byId("ritual-title").textContent = "轻轻摇一摇";
+    byId("stage-hint").textContent = "轻轻摇一摇";
+  }, 1200));
+  animationTimers.push(window.setTimeout(() => {
+    if (revision !== drawRevision) return;
+    deckElement.classList.remove("shaking");
+    deckElement.classList.add("dealing");
+    byId("ritual-title").textContent = "为你抽出一张";
+    byId("stage-hint").textContent = "正在抽出";
+  }, 2100));
+  animationTimers.push(window.setTimeout(() => {
+    if (revision === drawRevision) showSealed(result);
+  }, 3200));
 }
 
 function openHistory() {
@@ -285,12 +329,12 @@ function openHistory() {
     item.className = "history-item";
     symbol.className = "symbol";
     symbol.setAttribute("aria-hidden", "true");
-    symbol.textContent = record.symbol;
+    symbol.textContent = record.revealed === false ? "✦" : record.symbol;
     const timestamp = record.kind === "moment"
       ? new Date(record.drawnAt).toLocaleString("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })
       : record.period;
     context.textContent = timestamp + " · " + settings[record.kind].label;
-    body.append(record.title, context);
+    body.append(record.revealed === false ? "有一张牌等你翻开" : record.title, context);
     arrow.textContent = "→";
     arrow.setAttribute("aria-hidden", "true");
     item.append(symbol, body, arrow);
@@ -377,6 +421,7 @@ for (const button of moodButtons) {
     if (next === "default") return;
     mood = next;
     button.setAttribute("aria-pressed", "true");
+    byId("mood-hint").textContent = button.dataset.hint;
   });
 }
 for (const button of modeButtons) {
@@ -384,6 +429,8 @@ for (const button of modeButtons) {
 }
 byId("draw-again-button").addEventListener("click", () => showDraw("moment"));
 byId("draw-button").addEventListener("click", draw);
+byId("reveal-button").addEventListener("click", revealCard);
+byId("ritual-back").addEventListener("click", () => showDraw(currentResult?.kind || "daily"));
 displayCard.addEventListener("click", openCard);
 byId("weekly-button").addEventListener("click", () => {
   const record = findCurrent("weekly");
@@ -397,6 +444,15 @@ for (const id of ["home-button", "weekly-back"]) {
 byId("result-back").addEventListener("click", () => showDraw(currentResult?.kind === "moment" ? "moment" : "daily"));
 byId("history-button").addEventListener("click", openHistory);
 byId("save-button").addEventListener("click", showShare);
+for (const dialog of [historyDialog, shareDialog, cardDialog]) {
+  dialog.addEventListener("click", (event) => {
+    if (event.target !== dialog) return;
+    const box = dialog.getBoundingClientRect();
+    const outside = event.clientX < box.left || event.clientX > box.right ||
+      event.clientY < box.top || event.clientY > box.bottom;
+    if (outside) dialog.close();
+  });
+}
 window.addEventListener("focus", updateLabels);
 window.addEventListener("storage", updateLabels);
 document.addEventListener("visibilitychange", () => {

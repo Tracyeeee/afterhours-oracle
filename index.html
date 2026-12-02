@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#10122b">
   <meta name="description" content="每天一张今日运势，随时一次此刻抽牌。选选心情，翻开属于你的牌。">
   <title>运势牌</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=20261202-layout">
   <script src="decks.js" defer></script>
-  <script src="app.js" defer></script>
+  <script src="app.js?v=20261202-layout" defer></script>
 </head>
 <body>
   <div class="scenery" aria-hidden="true"></div>
@@ -27,47 +27,70 @@
     </header>
 
     <main>
-      <section class="hero" aria-labelledby="main-title">
-        <div class="hero-copy">
+      <section class="hero" data-phase="ready" aria-labelledby="main-title">
+        <div class="hero-heading" id="hero-heading">
+          <h1 id="main-title" tabindex="-1">今天，<br><span>抽张运势牌。</span></h1>
+        </div>
+        <div class="mode-panel">
           <div class="mode-options" id="mode-picker" role="group" aria-label="抽牌玩法">
             <button class="mode-button" type="button" data-mode="daily" aria-pressed="true">
-              <strong>今日运势</strong><span>每天固定一张</span>
+              今日运势
             </button>
             <button class="mode-button" type="button" data-mode="moment" aria-pressed="false">
-              <strong>此刻抽牌</strong><span>随时都能抽</span>
+              此刻抽牌
             </button>
           </div>
+          <p id="intro" class="intro">每天固定一张，今天随时都能回看。</p>
+        </div>
+        <div class="stage" id="card-stage">
+          <div class="orbit" aria-hidden="true"></div>
+          <div class="orbit orbit-inner" aria-hidden="true"></div>
+          <span class="spark spark-top" aria-hidden="true">✧</span><span class="spark spark-left" aria-hidden="true">✦</span>
+          <span class="spark spark-right" aria-hidden="true">✦</span><span class="spark spark-bottom" aria-hidden="true">✧</span>
+          <div class="deck" id="deck">
+            <div class="under-card under-left" aria-hidden="true"></div>
+            <div class="under-card under-right" aria-hidden="true"></div>
+            <button class="card" id="display-card" type="button" disabled aria-label="等待抽牌">
+              <span class="card-side card-back" aria-hidden="true">
+                <span class="card-trim"></span>
+                <span class="card-star top-star">✦</span>
+                <span class="card-medallion"><span>☾</span></span>
+                <span class="card-star bottom-star">✦</span>
+              </span>
+              <span class="card-side card-front" aria-hidden="true">
+                <span class="card-trim"></span>
+                <span class="card-star top-star">✦</span>
+                <span class="card-medallion"><span id="card-symbol">☾</span></span>
+                <span class="card-star bottom-star" id="card-caption">✦</span>
+              </span>
+            </button>
+          </div>
+          <p class="stage-hint" id="stage-hint" role="status"></p>
+        </div>
+        <div class="hero-copy">
           <div id="draw-view">
             <button class="text-button back-link" id="weekly-back" type="button" hidden>← 返回首页</button>
-            <h1 id="main-title" tabindex="-1">今天，<br><span>抽张运势牌。</span></h1>
-            <p id="intro" class="intro">每天一张，今天随时回来，都能看到这张牌。</p>
             <fieldset id="mood-picker" class="moods">
               <legend>这会儿，心情怎么样？<span>（选填）</span></legend>
               <div class="mood-options">
-                <button class="mood-button" type="button" data-mood="happy" aria-pressed="false">
-                  <strong>开心</strong><span>想起来就想笑</span>
-                </button>
-                <button class="mood-button" type="button" data-mood="calm" aria-pressed="false">
-                  <strong>平静</strong><span>心里挺安稳的</span>
-                </button>
-                <button class="mood-button" type="button" data-mood="anxious" aria-pressed="false">
-                  <strong>焦虑</strong><span>总在想「万一……怎么办？」</span>
-                </button>
-                <button class="mood-button" type="button" data-mood="angry" aria-pressed="false">
-                  <strong>生气</strong><span>想起来还是来气</span>
-                </button>
-                <button class="mood-button" type="button" data-mood="low" aria-pressed="false">
-                  <strong>低落</strong><span>很失望很难过</span>
-                </button>
-                <button class="mood-button" type="button" data-mood="envious" aria-pressed="false">
-                  <strong>羡慕</strong><span>很羡慕，我也想拥有</span>
-                </button>
-                <button class="mood-button" type="button" data-mood="regretful" aria-pressed="false">
-                  <strong>后悔</strong><span>很后悔，早知道就……</span>
-                </button>
+                <button class="mood-button" type="button" data-mood="happy" data-hint="想起来就想笑" aria-pressed="false" aria-describedby="mood-hint">开心</button>
+                <button class="mood-button" type="button" data-mood="calm" data-hint="心里挺安稳的" aria-pressed="false" aria-describedby="mood-hint">平静</button>
+                <button class="mood-button" type="button" data-mood="anxious" data-hint="总在想「万一……怎么办？」" aria-pressed="false" aria-describedby="mood-hint">焦虑</button>
+                <button class="mood-button" type="button" data-mood="angry" data-hint="想起来还是来气" aria-pressed="false" aria-describedby="mood-hint">生气</button>
+                <button class="mood-button" type="button" data-mood="low" data-hint="很失望很难过" aria-pressed="false" aria-describedby="mood-hint">低落</button>
+                <button class="mood-button" type="button" data-mood="envious" data-hint="很羡慕，我也想拥有" aria-pressed="false" aria-describedby="mood-hint">羡慕</button>
+                <button class="mood-button" type="button" data-mood="regretful" data-hint="很后悔，早知道就……" aria-pressed="false" aria-describedby="mood-hint">后悔</button>
               </div>
+              <p class="mood-hint" id="mood-hint" role="status" aria-live="polite">不选也可以，直接抽一张。</p>
             </fieldset>
-            <button class="primary" id="draw-button" type="button"><span aria-hidden="true">✦</span> <span id="draw-label">抽张今日牌</span></button>
+            <button class="primary draw-primary" id="draw-button" type="button"><span aria-hidden="true">✦</span> <span id="draw-label">抽张今日牌</span></button>
+          </div>
+          <div id="ritual-view" hidden>
+            <p class="result-kind" id="ritual-kind"></p>
+            <h2 id="ritual-title" tabindex="-1">正在洗牌</h2>
+            <p class="intro" id="ritual-intro">把这一刻留给自己。</p>
+            <button class="primary" id="reveal-button" type="button" hidden>点牌翻开</button>
+            <button class="text-button back-link ritual-back" id="ritual-back" type="button">← 返回选牌</button>
           </div>
           <div id="result-view" hidden>
             <button class="text-button back-link" id="result-back" type="button">← 返回首页</button>
@@ -84,33 +107,16 @@
           </div>
         </div>
 
-        <div class="stage" id="card-stage">
-          <div class="orbit" aria-hidden="true"></div>
-          <div class="orbit orbit-inner" aria-hidden="true"></div>
-          <span class="spark spark-top" aria-hidden="true">✧</span><span class="spark spark-left" aria-hidden="true">✦</span>
-          <span class="spark spark-right" aria-hidden="true">✦</span><span class="spark spark-bottom" aria-hidden="true">✧</span>
-          <div class="deck" id="deck">
-            <div class="under-card under-left" aria-hidden="true"></div>
-            <div class="under-card under-right" aria-hidden="true"></div>
-            <button class="card" id="display-card" type="button" disabled aria-label="等待抽牌">
-              <span class="card-trim" aria-hidden="true"></span>
-              <span class="card-star top-star" aria-hidden="true">✦</span>
-              <span class="card-medallion" aria-hidden="true"><span id="card-symbol">☾</span></span>
-              <span class="card-star bottom-star" id="card-caption" aria-hidden="true">✦</span>
-            </button>
-          </div>
-          <p class="stage-hint" id="stage-hint" role="status"></p>
-        </div>
       </section>
 
       <section class="weekly-panel" id="weekly-panel" aria-labelledby="weekly-title">
         <div class="weekly-icon" aria-hidden="true">✧</div>
         <div class="weekly-copy">
           <h2 id="weekly-title">本周贵人</h2>
-          <p>抽一张牌，看看这周可以留意哪一类人。</p>
+          <p>看看这周可以留意哪一类人。</p>
         </div>
         <button class="quiet-button weekly-button" id="weekly-button" type="button">
-          <span id="weekly-label">抽张贵人牌</span> <span aria-hidden="true">→</span>
+          <span id="weekly-label">抽张贵人牌</span>
         </button>
       </section>
     </main>
