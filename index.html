@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#10122b">
-  <meta name="description" content="下班后翻开一张牌，带走一句解读和一个今晚就能做的小动作。">
-  <title>下班运势牌</title>
+  <meta name="description" content="每天一张今日运势，随时一次此刻抽牌。选选心情，翻开属于你的牌。">
+  <title>运势牌</title>
   <link rel="stylesheet" href="style.css">
   <script src="decks.js" defer></script>
   <script src="app.js" defer></script>
@@ -16,7 +16,7 @@
     <header class="masthead">
       <button class="brand" id="home-button" type="button">
         <span class="brand-icon" aria-hidden="true">☾</span>
-        下班运势牌
+        运势牌
       </button>
       <div class="header-actions">
         <time id="today"></time>
@@ -29,10 +29,18 @@
     <main>
       <section class="hero" aria-labelledby="main-title">
         <div class="hero-copy">
+          <div class="mode-options" id="mode-picker" role="group" aria-label="抽牌玩法">
+            <button class="mode-button" type="button" data-mode="daily" aria-pressed="true">
+              <strong>今日运势</strong><span>每天固定一张</span>
+            </button>
+            <button class="mode-button" type="button" data-mode="moment" aria-pressed="false">
+              <strong>此刻抽牌</strong><span>随时都能抽</span>
+            </button>
+          </div>
           <div id="draw-view">
             <button class="text-button back-link" id="weekly-back" type="button" hidden>← 返回首页</button>
-            <h1 id="main-title" tabindex="-1">下班了，<br><span>给今晚抽张牌。</span></h1>
-            <p id="intro" class="intro">翻开一张牌，带走一句解读和一个今晚就能做的小动作。</p>
+            <h1 id="main-title" tabindex="-1">今天，<br><span>抽张运势牌。</span></h1>
+            <p id="intro" class="intro">每天一张，今天随时回来，都能看到这张牌。</p>
             <fieldset id="mood-picker" class="moods">
               <legend>这会儿，心情怎么样？<span>（选填）</span></legend>
               <div class="mood-options">
@@ -59,7 +67,7 @@
                 </button>
               </div>
             </fieldset>
-            <button class="primary" id="draw-button" type="button"><span aria-hidden="true">✦</span> <span id="draw-label">抽张下班牌</span></button>
+            <button class="primary" id="draw-button" type="button"><span aria-hidden="true">✦</span> <span id="draw-label">抽张今日牌</span></button>
           </div>
           <div id="result-view" hidden>
             <button class="text-button back-link" id="result-back" type="button">← 返回首页</button>
@@ -71,6 +79,7 @@
               <p id="result-action"></p>
             </div>
             <button class="primary" id="save-button" type="button"><span aria-hidden="true">↓</span> 保存牌面</button>
+            <button class="quiet-button draw-again" id="draw-again-button" type="button" hidden>再抽一张</button>
             <p id="save-status" class="status" role="status" hidden></p>
           </div>
         </div>

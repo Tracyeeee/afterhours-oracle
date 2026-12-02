@@ -4,12 +4,14 @@ const byId = (id) => document.getElementById(id);
 const calendar = new Intl.DateTimeFormat("zh-CN", { month: "long", day: "numeric", weekday: "long" });
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const settings = {
-  daily: { deck: dailyDeck, limit: 7, label: "下班运势牌", action: "今晚试试" },
+  daily: { deck: dailyDeck, limit: 7, label: "今日运势", action: "可以试试" },
+  moment: { deck: dailyDeck, limit: 30, label: "此刻抽牌", action: "现在可以试试" },
   weekly: { deck: weeklyDeck, limit: 4, label: "本周贵人", action: "可以这样开口" }
 };
-const memory = { daily: [], weekly: [] };
+const memory = { daily: [], moment: [], weekly: [] };
 const volatileStorage = new Set();
 const moodButtons = document.querySelectorAll(".mood-button");
+const modeButtons = document.querySelectorAll(".mode-button");
 const displayCard = byId("display-card");
 const historyDialog = byId("history-dialog");
 const shareDialog = byId("share-dialog");
@@ -44,7 +46,8 @@ function records(kind) {
 
 function saveRecord(record) {
   const { kind } = record;
-  const entries = [record, ...records(kind).filter((entry) => entry.period !== record.period)]
+  const entries = [record, ...records(kind).filter((entry) =>
+    kind === "moment" ? entry.id !== record.id : entry.period !== record.period)]
     .slice(0, settings[kind].limit);
   memory[kind] = entries;
   try {
@@ -56,6 +59,7 @@ function saveRecord(record) {
 }
 
 function findCurrent(kind, period = periodDate(kind)) {
+  if (kind === "moment") return undefined;
   return records(kind).find((record) => record.period === period);
 }
 
@@ -66,9 +70,10 @@ function getOrDraw(kind, selectedMood) {
   if (existing) return existing;
   const deck = settings[kind].deck;
   const card = deck[Math.floor(Math.random() * deck.length)];
-  const [reading, action] = kind === "daily" ? card.messages[selectedMood] : [card.reading, card.action];
+  const [reading, action] = kind === "weekly" ? [card.reading, card.action] : card.messages[selectedMood];
   const { title, symbol, color, verse } = card;
-  const result = { kind, period, drawnAt: now.toISOString(), title, symbol, color, verse, reading, action, revealed: false };
+  const id = kind === "moment" ? crypto.randomUUID() : period;
+  const result = { id, kind, period, drawnAt: now.toISOString(), title, symbol, color, verse, reading, action, revealed: false };
   saveRecord(result);
   return result;
 }
@@ -98,8 +103,11 @@ function updateLabels() {
   const weekly = findCurrent("weekly");
   byId("weekly-label").textContent = weekly ? "回看本周贵人" : "抽张贵人牌";
   if (view === "daily") {
-    byId("draw-label").textContent = daily ? "回看今日牌" : "抽张下班牌";
+    byId("draw-label").textContent = daily ? "回看今日牌" : "抽张今日牌";
     byId("mood-picker").hidden = Boolean(daily);
+  } else if (view === "moment") {
+    byId("draw-label").textContent = "抽张此刻牌";
+    byId("mood-picker").hidden = false;
   } else if (view === "weekly") {
     byId("draw-label").textContent = weekly ? "回看本周贵人" : "抽张贵人牌";
     byId("mood-picker").hidden = true;
@@ -119,11 +127,16 @@ function showDraw(kind, focus = true) {
   const weekly = kind === "weekly";
   const title = byId("main-title");
   const accent = document.createElement("span");
-  accent.textContent = weekly ? "遇见怎样的人？" : "给今晚抽张牌。";
-  title.replaceChildren(weekly ? "这一周，" : "下班了，", document.createElement("br"), accent);
+  const moment = kind === "moment";
+  accent.textContent = weekly ? "遇见怎样的人？" : moment ? "抽张心情牌。" : "抽张运势牌。";
+  title.replaceChildren(weekly ? "这一周，" : moment ? "这一刻，" : "今天，", document.createElement("br"), accent);
   byId("intro").textContent = weekly
     ? "翻开一张牌，看看这周可以留意哪一类人。"
-    : "翻开一张牌，带走一句解读和一个今晚就能做的小动作。";
+    : moment
+      ? "带着现在的心情来，每次都可以重新抽。"
+      : "每天一张，今天随时回来，都能看到这张牌。";
+  byId("mode-picker").hidden = weekly;
+  for (const button of modeButtons) button.setAttribute("aria-pressed", String(button.dataset.mode === kind));
   byId("weekly-back").hidden = !weekly;
   byId("weekly-panel").hidden = weekly;
   byId("draw-view").hidden = false;
@@ -146,6 +159,10 @@ function showResult(record, animate = false) {
   currentResult = record;
   byId("draw-view").hidden = true;
   byId("result-view").hidden = false;
+  byId("mode-picker").hidden = record.kind === "weekly";
+  for (const button of modeButtons) button.setAttribute("aria-pressed", String(button.dataset.mode === record.kind));
+  byId("draw-again-button").hidden = record.kind !== "moment";
+  byId("result-back").textContent = record.kind === "moment" ? "← 返回此刻抽牌" : "← 返回首页";
   byId("weekly-panel").hidden = record.kind === "weekly";
   document.querySelector(".hero").setAttribute("aria-labelledby", "result-title");
   byId("result-kind").textContent = settings[record.kind].label;
@@ -230,14 +247,14 @@ async function draw() {
   view = "shuffling";
   byId("draw-button").disabled = true;
   for (const button of moodButtons) button.disabled = true;
-  const choose = () => getOrDraw(kind, selectedMood);
+  const choose = () => revision === drawRevision ? getOrDraw(kind, selectedMood) : null;
   let result;
   try {
     result = navigator.locks ? await navigator.locks.request(storageKey(kind), choose) : choose();
   } catch {
     result = choose();
   }
-  if (revision !== drawRevision) return;
+  if (revision !== drawRevision || !result) return;
   if (reducedMotion.matches) {
     showSealed(result);
     return;
@@ -253,7 +270,7 @@ async function draw() {
 }
 
 function openHistory() {
-  const entries = [...records("daily"), ...records("weekly")]
+  const entries = [...records("daily"), ...records("moment"), ...records("weekly")]
     .sort((first, second) => second.drawnAt.localeCompare(first.drawnAt));
   const list = byId("history-list");
   list.replaceChildren();
@@ -269,7 +286,10 @@ function openHistory() {
     symbol.className = "symbol";
     symbol.setAttribute("aria-hidden", "true");
     symbol.textContent = record.symbol;
-    context.textContent = record.period + " · " + settings[record.kind].label;
+    const timestamp = record.kind === "moment"
+      ? new Date(record.drawnAt).toLocaleString("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })
+      : record.period;
+    context.textContent = timestamp + " · " + settings[record.kind].label;
     body.append(record.title, context);
     arrow.textContent = "→";
     arrow.setAttribute("aria-hidden", "true");
@@ -359,6 +379,10 @@ for (const button of moodButtons) {
     button.setAttribute("aria-pressed", "true");
   });
 }
+for (const button of modeButtons) {
+  button.addEventListener("click", () => showDraw(button.dataset.mode));
+}
+byId("draw-again-button").addEventListener("click", () => showDraw("moment"));
 byId("draw-button").addEventListener("click", draw);
 displayCard.addEventListener("click", openCard);
 byId("weekly-button").addEventListener("click", () => {
@@ -367,9 +391,10 @@ byId("weekly-button").addEventListener("click", () => {
   if (record?.revealed === false) showSealed(record);
   else if (record) showResult(record);
 });
-for (const id of ["home-button", "weekly-back", "result-back"]) {
+for (const id of ["home-button", "weekly-back"]) {
   byId(id).addEventListener("click", () => showDraw("daily"));
 }
+byId("result-back").addEventListener("click", () => showDraw(currentResult?.kind === "moment" ? "moment" : "daily"));
 byId("history-button").addEventListener("click", openHistory);
 byId("save-button").addEventListener("click", showShare);
 window.addEventListener("focus", updateLabels);
