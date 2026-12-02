@@ -13,6 +13,8 @@ const moodButtons = document.querySelectorAll(".mood-button");
 const displayCard = byId("display-card");
 const historyDialog = byId("history-dialog");
 const shareDialog = byId("share-dialog");
+const cardDialog = byId("card-dialog");
+const deckElement = byId("deck");
 let view = "daily";
 let mood = "default";
 let currentResult = null;
@@ -42,7 +44,8 @@ function records(kind) {
 
 function saveRecord(record) {
   const { kind } = record;
-  const entries = [record, ...records(kind)].slice(0, settings[kind].limit);
+  const entries = [record, ...records(kind).filter((entry) => entry.period !== record.period)]
+    .slice(0, settings[kind].limit);
   memory[kind] = entries;
   try {
     localStorage.setItem(storageKey(kind), JSON.stringify(entries));
@@ -65,7 +68,7 @@ function getOrDraw(kind, selectedMood) {
   const card = deck[Math.floor(Math.random() * deck.length)];
   const [reading, action] = kind === "daily" ? card.messages[selectedMood] : [card.reading, card.action];
   const { title, symbol, color, verse } = card;
-  const result = { kind, period, drawnAt: now.toISOString(), title, symbol, color, verse, reading, action };
+  const result = { kind, period, drawnAt: now.toISOString(), title, symbol, color, verse, reading, action, revealed: false };
   saveRecord(result);
   return result;
 }
@@ -76,7 +79,11 @@ function clearMood() {
 }
 
 function paintCard(record) {
+  deckElement.classList.remove("shuffling", "dealt");
   displayCard.classList.remove("flipping", "revealing");
+  displayCard.disabled = !record;
+  displayCard.setAttribute("aria-label", record ? "放大查看" + record.title : "等待抽牌");
+  byId("stage-hint").textContent = record ? "点牌放大查看" : "";
   displayCard.classList.toggle("face", Boolean(record));
   displayCard.style.setProperty("--face-color", record?.color || "#795276");
   byId("card-symbol").textContent = record?.symbol || (view === "weekly" ? "✧" : "☾");
@@ -122,6 +129,7 @@ function showDraw(kind, focus = true) {
   byId("draw-view").hidden = false;
   byId("result-view").hidden = true;
   byId("draw-button").disabled = false;
+  for (const button of moodButtons) button.disabled = false;
   document.querySelector(".hero").setAttribute("aria-labelledby", "main-title");
   updateLabels();
   paintCard();
@@ -129,6 +137,10 @@ function showDraw(kind, focus = true) {
 }
 
 function showResult(record, animate = false) {
+  if (record.revealed === false) {
+    record = { ...record, revealed: true };
+    saveRecord(record);
+  }
   revision += 1;
   view = "result";
   currentResult = record;
@@ -148,17 +160,76 @@ function showResult(record, animate = false) {
   focusTitle("result-title");
 }
 
+function showSealed(record, animate = false) {
+  showDraw(record.kind, false);
+  view = "sealed";
+  currentResult = record;
+  byId("mood-picker").hidden = true;
+  byId("intro").textContent = "牌已经为你抽好。点一下，看看它想对你说什么。";
+  byId("draw-button").disabled = false;
+  byId("draw-label").textContent = "点开这张牌";
+  byId("stage-hint").textContent = "点一下，翻开你的牌";
+  displayCard.disabled = false;
+  displayCard.setAttribute("aria-label", "点开这张牌");
+  if (animate) deckElement.classList.add("dealt");
+  byId("card-stage").scrollIntoView({ block: "center", behavior: "instant" });
+  displayCard.focus({ preventScroll: true });
+}
+
+function revealCard() {
+  if (view !== "sealed" || displayCard.disabled) return;
+  const record = currentResult;
+  const revealRevision = revision;
+  displayCard.disabled = true;
+  byId("draw-button").disabled = true;
+  byId("stage-hint").textContent = "正在翻开";
+  if (reducedMotion.matches) {
+    showResult(record);
+    return;
+  }
+  displayCard.classList.add("flipping");
+  window.setTimeout(() => {
+    if (revision === revealRevision) showResult(record, true);
+  }, 280);
+}
+
+function openCard() {
+  if (view === "sealed") {
+    revealCard();
+    return;
+  }
+  if (view !== "result" || !currentResult) return;
+  const record = currentResult;
+  byId("detail-kind").textContent = settings[record.kind].label;
+  byId("detail-title").textContent = record.title;
+  byId("detail-caption").textContent = record.title;
+  byId("detail-symbol").textContent = record.symbol;
+  byId("detail-verse").textContent = record.verse;
+  byId("detail-reading").textContent = record.reading;
+  byId("detail-action-label").textContent = settings[record.kind].action;
+  byId("detail-action").textContent = record.action;
+  byId("detail-card").style.setProperty("--face-color", record.color);
+  cardDialog.showModal();
+}
+
 async function draw() {
   if (byId("draw-button").disabled) return;
+  if (view === "sealed") {
+    revealCard();
+    return;
+  }
   const existing = findCurrent(view);
   if (existing) {
-    showResult(existing);
+    if (existing.revealed === false) showSealed(existing);
+    else showResult(existing);
     return;
   }
   const kind = view;
   const selectedMood = mood;
   const drawRevision = revision;
+  view = "shuffling";
   byId("draw-button").disabled = true;
+  for (const button of moodButtons) button.disabled = true;
   const choose = () => getOrDraw(kind, selectedMood);
   let result;
   try {
@@ -168,14 +239,17 @@ async function draw() {
   }
   if (revision !== drawRevision) return;
   if (reducedMotion.matches) {
-    showResult(result);
+    showSealed(result);
     return;
   }
-  byId("draw-label").textContent = "正在翻牌";
-  displayCard.classList.add("flipping");
+  byId("draw-label").textContent = "正在洗牌";
+  byId("stage-hint").textContent = "洗一洗，摇一摇……";
+  byId("mood-picker").hidden = true;
+  deckElement.classList.add("shuffling");
+  byId("card-stage").scrollIntoView({ block: "center", behavior: "instant" });
   window.setTimeout(() => {
-    if (revision === drawRevision) showResult(result, true);
-  }, 330);
+    if (revision === drawRevision) showSealed(result, true);
+  }, 2800);
 }
 
 function openHistory() {
@@ -202,7 +276,8 @@ function openHistory() {
     item.append(symbol, body, arrow);
     item.addEventListener("click", () => {
       historyDialog.close();
-      showResult(record);
+      if (record.revealed === false) showSealed(record);
+      else showResult(record);
     });
     list.append(item);
   }
@@ -285,10 +360,12 @@ for (const button of moodButtons) {
   });
 }
 byId("draw-button").addEventListener("click", draw);
+displayCard.addEventListener("click", openCard);
 byId("weekly-button").addEventListener("click", () => {
   const record = findCurrent("weekly");
-  if (record) showResult(record);
-  else showDraw("weekly");
+  showDraw("weekly");
+  if (record?.revealed === false) showSealed(record);
+  else if (record) showResult(record);
 });
 for (const id of ["home-button", "weekly-back", "result-back"]) {
   byId(id).addEventListener("click", () => showDraw("daily"));

@@ -75,21 +75,22 @@
           </div>
         </div>
 
-        <div class="stage" aria-hidden="true">
-          <div class="orbit"></div>
-          <div class="orbit orbit-inner"></div>
-          <span class="spark spark-top">✧</span><span class="spark spark-left">✦</span>
-          <span class="spark spark-right">✦</span><span class="spark spark-bottom">✧</span>
+        <div class="stage" id="card-stage">
+          <div class="orbit" aria-hidden="true"></div>
+          <div class="orbit orbit-inner" aria-hidden="true"></div>
+          <span class="spark spark-top" aria-hidden="true">✧</span><span class="spark spark-left" aria-hidden="true">✦</span>
+          <span class="spark spark-right" aria-hidden="true">✦</span><span class="spark spark-bottom" aria-hidden="true">✧</span>
           <div class="deck" id="deck">
-            <div class="under-card under-left"></div>
-            <div class="under-card under-right"></div>
-            <div class="card" id="display-card">
-              <div class="card-trim"></div>
-              <span class="card-star top-star">✦</span>
-              <div class="card-medallion"><span id="card-symbol">☾</span></div>
-              <span class="card-star bottom-star" id="card-caption">✦</span>
-            </div>
+            <div class="under-card under-left" aria-hidden="true"></div>
+            <div class="under-card under-right" aria-hidden="true"></div>
+            <button class="card" id="display-card" type="button" disabled aria-label="等待抽牌">
+              <span class="card-trim" aria-hidden="true"></span>
+              <span class="card-star top-star" aria-hidden="true">✦</span>
+              <span class="card-medallion" aria-hidden="true"><span id="card-symbol">☾</span></span>
+              <span class="card-star bottom-star" id="card-caption" aria-hidden="true">✦</span>
+            </button>
           </div>
+          <p class="stage-hint" id="stage-hint" role="status"></p>
         </div>
       </section>
 
@@ -125,6 +126,25 @@
     <p class="share-help">可以下载图片，也可以长按牌面保存或截图。</p>
     <img id="share-image" width="840" height="1100" alt="">
     <a id="download-link" class="primary" download>↓ 下载图片</a>
+  </dialog>
+  <dialog id="card-dialog" aria-labelledby="detail-title">
+    <div class="dialog-head">
+      <p id="detail-kind" class="result-kind"></p>
+      <form method="dialog"><button class="quiet-button icon-button" aria-label="关闭牌面详情">×</button></form>
+    </div>
+    <div class="card face large-card" id="detail-card" aria-hidden="true">
+      <span class="card-trim"></span>
+      <span class="card-star top-star">✦</span>
+      <span class="card-medallion"><span id="detail-symbol"></span></span>
+      <span class="card-star bottom-star" id="detail-caption"></span>
+    </div>
+    <h2 id="detail-title"></h2>
+    <p class="detail-verse" id="detail-verse"></p>
+    <p class="intro" id="detail-reading"></p>
+    <div class="action-note">
+      <strong id="detail-action-label"></strong>
+      <p id="detail-action"></p>
+    </div>
   </dialog>
 </body>
 </html>
