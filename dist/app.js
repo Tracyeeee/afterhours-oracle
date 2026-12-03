@@ -185,6 +185,7 @@ function showResult(record) {
   byId("result-reading").textContent = record.reading;
   byId("action-label").textContent = settings[record.kind].action;
   byId("result-action").textContent = record.action;
+  byId("result-action").parentElement.hidden = !record.action;
   byId("save-status").hidden = true;
   updateLabels();
   paintCard(record);
@@ -253,9 +254,11 @@ function openCard() {
   byId("detail-caption").textContent = record.title;
   byId("detail-symbol").textContent = record.symbol;
   byId("detail-verse").textContent = record.verse;
+  byId("detail-verse").hidden = !record.action;
   byId("detail-reading").textContent = record.reading;
   byId("detail-action-label").textContent = settings[record.kind].action;
   byId("detail-action").textContent = record.action;
+  byId("detail-action").parentElement.hidden = !record.action;
   byId("detail-card").style.setProperty("--face-color", record.color);
   cardDialog.showModal();
 }
@@ -402,8 +405,19 @@ function shareImage(record) {
   pen.fillStyle = "#fff5e4";
   pen.font = 'bold 76px "Microsoft YaHei", "PingFang SC", sans-serif';
   pen.fillText(record.title, 420, 750, 680);
-  pen.font = '41px "Microsoft YaHei", "PingFang SC", sans-serif';
-  pen.fillText(record.verse, 420, 845, 680);
+  // New cards save the same question shown on screen, without squeezing it onto one line.
+  pen.font = '34px "Microsoft YaHei", "PingFang SC", sans-serif';
+  const lines = [];
+  let line = "";
+  for (const character of Array.from(record.action ? record.verse : record.reading)) {
+    if (line && pen.measureText(line + character).width > 660) {
+      lines.push(line);
+      line = "";
+    }
+    line += character;
+  }
+  if (line) lines.push(line);
+  lines.forEach((text, index) => pen.fillText(text, 420, 850 + (index - (lines.length - 1) / 2) * 48));
   pen.fillStyle = "#d5c5e3";
   pen.font = '28px "Microsoft YaHei", "PingFang SC", sans-serif';
   pen.fillText("娱乐抽牌", 420, 980);
@@ -415,7 +429,7 @@ function showShare() {
   try {
     const url = shareImage(currentResult);
     byId("share-image").src = url;
-    byId("share-image").alt = currentResult.title + " · " + currentResult.verse;
+    byId("share-image").alt = currentResult.title + " · " + (currentResult.action ? currentResult.verse : currentResult.reading);
     byId("download-link").href = url;
     byId("download-link").download = currentResult.title + ".png";
     shareDialog.showModal();

@@ -70,7 +70,8 @@ test('daily draw is fixed, sealed records hide the result, reveal is idempotent'
   const revealed = (await send(who, `/api/draws/${first.id}/reveal`)).data;
   assert.equal(revealed.revealed, true);
   assert.equal(revealed.mood, 'low');
-  assert.ok(revealed.title && revealed.reading && revealed.action);
+  assert.ok(revealed.title && revealed.reading);
+  assert.equal(revealed.action, '');
   assert.deepEqual((await send(who, `/api/draws/${first.id}/reveal`)).data, revealed);
   const history = (await request('/api/draws', { headers: { Cookie: who.cookie } })).data;
   assert.equal(history.total, 1);
