@@ -1,11 +1,6 @@
-import { readFileSync } from 'node:fs';
-import { runInNewContext } from 'node:vm';
 import { randomInt, createHash } from 'node:crypto';
+import { dailyDeck as daily, weeklyDeck as weekly } from '../../dist/decks.js';
 
-// Read only the project's existing, trusted deck source. No request input is evaluated.
-const source = readFileSync(new URL('../../dist/decks.js', import.meta.url), 'utf8');
-const decks = runInNewContext(`${source}\nJSON.stringify({daily: dailyDeck, weekly: weeklyDeck});`, {}, { timeout: 1000 });
-const { daily, weekly } = JSON.parse(decks);
 const moodIds = ['default', 'happy', 'calm', 'anxious', 'angry', 'low', 'envious', 'regretful'];
 const kinds = ['daily', 'moment', 'weekly'];
 

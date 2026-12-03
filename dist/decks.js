@@ -167,3 +167,5 @@ const weeklyDeck = [
   { title: "能让你笑出来的人", symbol: "♪", color: "#835d88", verse: "先给今天留个笑点。", reading: "留意那个会在事情绷得太紧时，讲出一个小笑话的人。", action: "你这周有没有遇到一件现在想起来还会笑的事？" },
   { title: "记得回消息的人", symbol: "✉", color: "#54618d", verse: "有人记得你上次说的话。", reading: "留意那个隔了几天还会回来问你「后来怎么样了」的人。", action: "你上次说的那件事，现在怎么样了？" }
 ];
+
+export { dailyDeck, weeklyDeck };

@@ -21,6 +21,7 @@ export class Store {
         draw_id TEXT NOT NULL, PRIMARY KEY(user_id,request_key));
     `);
   }
+  health() { return this.db.prepare('SELECT 1').get(); }
   transaction(fn) {
     this.db.exec('BEGIN IMMEDIATE');
     try { const value = fn(); this.db.exec('COMMIT'); return value; }
