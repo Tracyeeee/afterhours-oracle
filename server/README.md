@@ -61,7 +61,7 @@ npm start
 
 ## 部署
 
-Cloudflare Workers + D1 完整版本已发布到 <https://afterhours-oracle.oracle-cloudflare.workers.dev/>。配置、更新命令与验证情况见 [Cloudflare 部署说明](../cloudflare/README.md)。以下是自建 Node.js 服务器的部署方式。
+Cloudflare Pages + D1 完整版本已发布到 <https://afterhours-oracle.pages.dev/>，作为当前可访问的主入口，继续使用原 D1 数据库。配置、更新命令与验证情况见 [Cloudflare 部署说明](../cloudflare/README.md)。以下是自建 Node.js 服务器的部署方式。
 
 部署到支持长期运行 Node.js 服务和持久化磁盘的平台；GitHub Pages 不能运行这个后端。代码仍可托管在 GitHub。正式部署需设置：
 

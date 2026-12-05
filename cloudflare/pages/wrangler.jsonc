@@ -1,0 +1,13 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "afterhours-oracle",
+  "account_id": "aa4abf4881823a42d67b7a724bcfac2c",
+  "pages_build_output_dir": "../.wrangler/pages-output",
+  "compatibility_date": "2025-09-15",
+  "compatibility_flags": ["nodejs_compat"],
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "afterhours-oracle",
+    "database_id": "11c16154-afb0-4b48-a5f5-f1ed78665247"
+  }]
+}
