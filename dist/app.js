@@ -6,9 +6,9 @@ const byId = (id) => document.getElementById(id);
 const calendar = new Intl.DateTimeFormat("zh-CN", { month: "long", day: "numeric", weekday: "long" });
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const settings = {
-  daily: { limit: 7, label: "今日运势", action: "可以试试" },
-  moment: { limit: 30, label: "此刻抽牌", action: "现在可以试试" },
-  weekly: { limit: 4, label: "本周贵人", action: "可以这样开口" }
+  daily: { limit: 7, label: "今日运势" },
+  moment: { limit: 30, label: "此刻抽牌" },
+  weekly: { limit: 4, label: "本周贵人" }
 };
 const dataClient = new OracleClient();
 dataClient.loadCached();
@@ -186,9 +186,6 @@ function showResult(record) {
   byId("result-verse").hidden = record.contentVersion !== 3;
   byId("reading-label").hidden = record.contentVersion !== 3;
   byId("result-reading").textContent = record.reading;
-  byId("action-label").textContent = record.contentVersion === 3 ? "留给自己的问题" : settings[record.kind].action;
-  byId("result-action").textContent = record.action;
-  byId("result-action").parentElement.hidden = !record.action;
   byId("save-status").hidden = true;
   updateLabels();
   paintCard(record);
@@ -260,9 +257,6 @@ function openCard() {
   byId("detail-verse").hidden = record.contentVersion !== 3 && !record.action;
   byId("detail-reading-label").hidden = record.contentVersion !== 3;
   byId("detail-reading").textContent = record.reading;
-  byId("detail-action-label").textContent = record.contentVersion === 3 ? "留给自己的问题" : settings[record.kind].action;
-  byId("detail-action").textContent = record.action;
-  byId("detail-action").parentElement.hidden = !record.action;
   byId("detail-card").style.setProperty("--face-color", record.color);
   cardDialog.showModal();
 }
@@ -390,9 +384,7 @@ function shareImage(record) {
   const blocks = record.contentVersion === 3 ? [
     { text: record.verse, size: 38, height: 56, color: "#f2d493", align: "center", gap: 30 },
     { text: "解读", size: 25, height: 36, color: "#f2d493", align: "left", gap: 12 },
-    { text: record.reading, size: 29, height: 45, color: "#eee5f5", align: "left", gap: 32 },
-    { text: "留给自己的问题", size: 25, height: 36, color: "#f2d493", align: "left", gap: 12 },
-    { text: record.action, size: 32, height: 48, color: "#fff5e4", align: "left", gap: 20 }
+    { text: record.reading, size: 29, height: 45, color: "#eee5f5", align: "left", gap: 20 }
   ].map(block => {
     const lines = wrap(block.text, block.size), y = contentEnd;
     contentEnd += lines.length * block.height + block.gap;

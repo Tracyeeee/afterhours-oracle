@@ -7,7 +7,7 @@
   <meta name="description" content="每天一张今日运势，随时一次此刻抽牌。选选心情，翻开属于你的牌。">
   <title>运势牌</title>
   <link rel="stylesheet" href="style.css?v=20261205-interpretation">
-  <script type="module" src="app.js?v=20261205-interpretation"></script>
+  <script type="module" src="app.js?v=20261205-reading-only"></script>
 </head>
 <body>
   <div class="scenery" aria-hidden="true"></div>
@@ -103,10 +103,6 @@
             <p class="result-verse" id="result-verse" hidden></p>
             <h3 class="reading-label" id="reading-label" hidden>解读</h3>
             <p class="intro" id="result-reading"></p>
-            <div class="action-note">
-              <strong id="action-label"></strong>
-              <p id="result-action"></p>
-            </div>
             <button class="primary" id="save-button" type="button"><span aria-hidden="true">↓</span> 保存牌面</button>
             <button class="quiet-button draw-again" id="draw-again-button" type="button" hidden>再抽一张</button>
             <p id="save-status" class="status" role="status" hidden></p>
@@ -170,10 +166,6 @@
     <p class="detail-verse" id="detail-verse"></p>
     <h3 class="reading-label" id="detail-reading-label" hidden>解读</h3>
     <p class="intro" id="detail-reading"></p>
-    <div class="action-note">
-      <strong id="detail-action-label"></strong>
-      <p id="detail-action"></p>
-    </div>
   </dialog>
 </body>
 </html>
