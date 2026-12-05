@@ -182,8 +182,11 @@ function showResult(record) {
   byId("weekly-panel").hidden = record.kind === "weekly";
   byId("result-kind").textContent = settings[record.kind].label + (record.source === "legacy" ? " · 旧版存档（仅本机）" : "");
   byId("result-title").textContent = record.title;
+  byId("result-verse").textContent = record.verse;
+  byId("result-verse").hidden = record.contentVersion !== 3;
+  byId("reading-label").hidden = record.contentVersion !== 3;
   byId("result-reading").textContent = record.reading;
-  byId("action-label").textContent = settings[record.kind].action;
+  byId("action-label").textContent = record.contentVersion === 3 ? "留给自己的问题" : settings[record.kind].action;
   byId("result-action").textContent = record.action;
   byId("result-action").parentElement.hidden = !record.action;
   byId("save-status").hidden = true;
@@ -254,9 +257,10 @@ function openCard() {
   byId("detail-caption").textContent = record.title;
   byId("detail-symbol").textContent = record.symbol;
   byId("detail-verse").textContent = record.verse;
-  byId("detail-verse").hidden = !record.action;
+  byId("detail-verse").hidden = record.contentVersion !== 3 && !record.action;
+  byId("detail-reading-label").hidden = record.contentVersion !== 3;
   byId("detail-reading").textContent = record.reading;
-  byId("detail-action-label").textContent = settings[record.kind].action;
+  byId("detail-action-label").textContent = record.contentVersion === 3 ? "留给自己的问题" : settings[record.kind].action;
   byId("detail-action").textContent = record.action;
   byId("detail-action").parentElement.hidden = !record.action;
   byId("detail-card").style.setProperty("--face-color", record.color);
@@ -365,22 +369,49 @@ async function openHistory() {
 function shareImage(record) {
   const canvas = document.createElement("canvas");
   canvas.width = 840;
-  canvas.height = 1100;
   const pen = canvas.getContext("2d");
   if (!pen) throw new Error("Canvas unavailable");
+  const wrap = (text, size) => {
+    pen.font = `${size}px "Microsoft YaHei", "PingFang SC", sans-serif`;
+    const lines = [];
+    for (const paragraph of text.split("\n")) {
+      let line = "";
+      for (const character of Array.from(paragraph)) {
+        if (line && pen.measureText(line + character).width > 660) {
+          lines.push(line); line = "";
+        }
+        line += character;
+      }
+      lines.push(line);
+    }
+    return lines;
+  };
+  let contentEnd = 850;
+  const blocks = record.contentVersion === 3 ? [
+    { text: record.verse, size: 38, height: 56, color: "#f2d493", align: "center", gap: 30 },
+    { text: "解读", size: 25, height: 36, color: "#f2d493", align: "left", gap: 12 },
+    { text: record.reading, size: 29, height: 45, color: "#eee5f5", align: "left", gap: 32 },
+    { text: "留给自己的问题", size: 25, height: 36, color: "#f2d493", align: "left", gap: 12 },
+    { text: record.action, size: 32, height: 48, color: "#fff5e4", align: "left", gap: 20 }
+  ].map(block => {
+    const lines = wrap(block.text, block.size), y = contentEnd;
+    contentEnd += lines.length * block.height + block.gap;
+    return { ...block, lines, y };
+  }) : [];
+  canvas.height = blocks.length ? Math.max(1300, contentEnd + 110) : 1100;
 
   const backdrop = pen.createRadialGradient(420, 470, 15, 420, 520, 650);
   backdrop.addColorStop(0, record.color);
   backdrop.addColorStop(.58, "#302449");
   backdrop.addColorStop(1, "#191630");
   pen.fillStyle = backdrop;
-  pen.fillRect(0, 0, 840, 1100);
+  pen.fillRect(0, 0, 840, canvas.height);
   pen.strokeStyle = "#e5c487";
   pen.lineWidth = 3;
-  pen.strokeRect(28, 28, 784, 1044);
+  pen.strokeRect(28, 28, 784, canvas.height - 56);
   pen.globalAlpha = .45;
   pen.lineWidth = 1;
-  pen.strokeRect(44, 44, 752, 1012);
+  pen.strokeRect(44, 44, 752, canvas.height - 88);
   for (const radius of [159, 179]) {
     pen.beginPath();
     pen.arc(420, 432, radius, 0, 2 * Math.PI);
@@ -405,22 +436,20 @@ function shareImage(record) {
   pen.fillStyle = "#fff5e4";
   pen.font = 'bold 76px "Microsoft YaHei", "PingFang SC", sans-serif';
   pen.fillText(record.title, 420, 750, 680);
-  // New cards save the same question shown on screen, without squeezing it onto one line.
-  pen.font = '34px "Microsoft YaHei", "PingFang SC", sans-serif';
-  const lines = [];
-  let line = "";
-  for (const character of Array.from(record.action ? record.verse : record.reading)) {
-    if (line && pen.measureText(line + character).width > 660) {
-      lines.push(line);
-      line = "";
+  if (blocks.length) {
+    for (const block of blocks) {
+      pen.font = `${block.size}px "Microsoft YaHei", "PingFang SC", sans-serif`;
+      pen.fillStyle = block.color; pen.textAlign = block.align;
+      block.lines.forEach((text, index) => pen.fillText(text, block.align === "left" ? 90 : 420, block.y + index * block.height));
     }
-    line += character;
+  } else {
+    const lines = wrap(record.action ? record.verse : record.reading, 34);
+    lines.forEach((text, index) => pen.fillText(text, 420, 850 + (index - (lines.length - 1) / 2) * 48));
   }
-  if (line) lines.push(line);
-  lines.forEach((text, index) => pen.fillText(text, 420, 850 + (index - (lines.length - 1) / 2) * 48));
+  pen.textAlign = "center";
   pen.fillStyle = "#d5c5e3";
   pen.font = '28px "Microsoft YaHei", "PingFang SC", sans-serif';
-  pen.fillText("娱乐抽牌", 420, 980);
+  pen.fillText("娱乐抽牌", 420, canvas.height - 95);
   return canvas.toDataURL("image/png");
 }
 

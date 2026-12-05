@@ -25,9 +25,9 @@ export function periodFor(kind, now = new Date()) {
 export function chooseCard(kind, mood) {
   const deck = kind === 'weekly' ? weekly : daily;
   const card = deck[randomInt(deck.length)];
-  const [reading, action] = kind === 'weekly' ? [card.reading, card.action] : card.messages[mood];
-  const { title, symbol, color, verse } = card;
-  return { title, symbol, color, verse, reading, action, mood };
+  const [reading, action, moodVerse] = kind === 'weekly' ? [card.reading, card.action] : card.messages[mood];
+  const { title, symbol, color } = card;
+  return { title, symbol, color, verse: moodVerse || card.verse, reading, action, mood, contentVersion: 3 };
 }
 
 export function publicDecks() {

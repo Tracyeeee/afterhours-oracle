@@ -118,9 +118,14 @@ h1 span { color: var(--gold); }
 .result-kind { color: var(--gold); font-size: 13px; margin-bottom: 10px; }
 #result-title { font-size: clamp(36px, 5vw, 66px); }
 #result-view .intro { margin-top: 14px; }
+.result-verse { max-width: 460px; margin-top: 18px; color: var(--gold); font: 500 23px/1.7 var(--serif); text-wrap: pretty; }
+.reading-label { margin: 24px 0 0; color: var(--gold); font: 600 14px/1.5 var(--sans); }
+#result-reading, #detail-reading { white-space: pre-line; }
+#result-view .reading-label:not([hidden]) + .intro, #card-dialog .reading-label:not([hidden]) + .intro { margin-top: 10px; }
 .action-note { max-width: 460px; margin-top: 19px; padding: 15px 17px; border-left: 2px solid #d3ab75; border-radius: 0 9px 9px 0; background: rgba(31, 27, 58, .8); }
-.action-note strong { display: block; color: var(--gold); font-size: 13px; margin-bottom: 5px; }
-.action-note p, .status { line-height: 1.65; font-size: 14px; }
+.action-note strong { display: block; color: var(--gold); font-size: 14px; margin-bottom: 8px; }
+.action-note p { line-height: 1.8; font-size: 16px; }
+.status { line-height: 1.65; font-size: 14px; }
 .status { margin-top: 10px; color: var(--subtle); }
 #ritual-title { font: 700 clamp(28px, 4vw, 42px)/1.4 var(--serif); color: var(--gold); }
 .ritual-back { display: block; margin-top: 16px; }
@@ -289,7 +294,7 @@ dialog[open] { animation: open-dialog .22s ease-out; }
 .large-card { position: relative; width: 222px; height: 319px; margin: 10px auto 24px; }
 .large-card .bottom-star { font-family: var(--serif); font-size: 17px; }
 #detail-title { text-align: center; font: 700 30px/1.4 var(--serif); }
-.detail-verse { text-align: center; color: var(--gold); margin-top: 8px; font-size: 14px; }
+.detail-verse { text-align: center; color: var(--gold); margin-top: 14px; font: 500 21px/1.7 var(--serif); }
 #card-dialog .intro { margin-top: 20px; }
 
 @media (min-width: 761px) and (max-height: 900px) {

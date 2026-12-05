@@ -1,4 +1,5 @@
-// Each draw offers one question. The empty action keeps saved-record compatibility.
+import { dailyReadings, dailyVerses, weeklyReadings } from "./interpretations.js";
+// Existing questions remain the final prompt; readings and verses are authored separately.
 const questions = (entries) => Object.fromEntries(
   Object.entries(entries).map(([mood, question]) => [mood, [question, ""]])
 );
@@ -143,7 +144,7 @@ const dailyDeck = [
       anxious: "你需要多少确定性，才允许自己试一次不熟悉的事？",
       angry: "你现在想推翻的生活里，有没有一部分其实一直是自己想要的？",
       low: "当初对这件事抱有期待时，你最看重的究竟是什么？",
-      envious: "如果把“我也想”说得更具体，你真正想尝试的是哪件事？",
+      envious: "如果暂时不考虑该不该，你愿意承认自己想要什么？",
       regretful: "你以为已经错过的东西，有哪些只是需要换一种方式开始？"
     })
   },
@@ -173,4 +174,16 @@ const weeklyDeck = [
   { title: "记得回消息的人", symbol: "✉", color: "#54618d", verse: "被记得的感觉。", reading: "谁记得你随口说过的小事，而你有没有让他知道这对你很重要？", action: "" }
 ];
 
-export { dailyDeck, weeklyDeck };
+const moodOrder = ["default", "happy", "calm", "anxious", "angry", "low", "envious", "regretful"];
+const interpretedDailyDeck = dailyDeck.map(card => ({
+  ...card,
+  verse: dailyReadings[card.title].verse,
+  messages: Object.fromEntries(moodOrder.map((mood, index) => [mood, [
+    dailyReadings[card.title].readings[mood], card.messages[mood][0], dailyVerses[card.title][index]
+  ]]))
+}));
+const interpretedWeeklyDeck = weeklyDeck.map(card => ({
+  ...card, verse: weeklyReadings[card.title].verse,
+  reading: weeklyReadings[card.title].reading, action: card.reading
+}));
+export { interpretedDailyDeck as dailyDeck, interpretedWeeklyDeck as weeklyDeck };
